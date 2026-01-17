@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Voice Interview System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding-bottom: 50px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 2rem;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Upload Section */
+        #upload-section input[type="file"] {
+            display: none;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .upload-area h3 {
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .upload-area p {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        /* Controls & Buttons */
+        .btn {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Audio Controls */
+        .audio-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 1rem;
+            border-radius: 15px;
+            margin: 1rem 0;
+        }
+
+        select.speed-select {
+            padding: 0.5rem;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Question & Progress */
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transition: width 0.3s ease;
+        }
+
+        .question-box {
+            background: rgba(102, 126, 234, 0.2);
+            border-left: 4px solid #667eea;
+            padding: 1.5rem;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Recording UI */
+        .recording-area {
+            text-align: center;
+            padding: 2rem;
+            position: relative;
+        }
+
+        .mic-button {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 3rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            z-index: 10;
+        }
+
+        .mic-button:hover {
+            transform: scale(1.05);
+        }
+
+        .mic-button.recording {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7);
+            }
+
+            50% {
+                box-shadow: 0 0 0 20px rgba(231, 76, 60, 0);
+            }
+        }
+
+        .recording-status {
+            margin-top: 1rem;
+            font-size: 1.1rem;
+            color: rgba(255, 255, 255, 0.8);
+            height: 1.5rem;
+        }
+
+        /* Transcription */
+        .transcription-box {
+            background: rgba(46, 204, 113, 0.2);
+            border-left: 4px solid #2ecc71;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin: 1rem 0;
+        }
+
+        /* Analysis Results */
+        .score-card {
+            text-align: center;
+            padding: 2rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 20px;
+            margin-bottom: 1.5rem;
+        }
+
+        .score-number {
+            font-size: 5rem;
+            font-weight: bold;
+        }
+
+        .breakdown-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .breakdown-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 1rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .feedback-list li {
+            padding: 0.75rem 1rem;
+            margin: 0.5rem 0;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            list-style: none;
+        }
+
+        .feedback-list.mistakes li {
+            border-left: 3px solid #ff9f43;
+        }
+
+        .feedback-list.mistakes strong {
+            color: #ff9f43;
+            display: block;
+            margin-bottom: 0.3rem;
+        }
+
+        /* Spinner */
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 1rem auto;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-text {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.7);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🎤 AI Voice Interview</h1>
+
+        <!-- Upload Section -->
+        <div id="upload-section" class="card">
+            <label class="upload-area" for="resume-input">
+                <h3>📄 Upload Your Resume</h3>
+                <p>Click or drag PDF file here</p>
+            </label>
+            <input type="file" id="resume-input" accept=".pdf">
+            <div id="upload-status" class="hidden loading-text">
+                <div class="spinner"></div>
+                <p>Analyzing resume and generating questions...</p>
+            </div>
+        </div>
+
+        <!-- Interview Section -->
+        <div id="interview-section" class="card hidden">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+            </div>
+            <h2 id="question-header">Question 1 of 8</h2>
+
+            <div class="question-box" id="question-text"></div>
+
+            <audio id="question-audio" style="display:none"></audio>
+
+            <!-- Audio Controls -->
+            <div class="audio-controls">
+                <button class="btn btn-secondary" id="audio-play-btn" onclick="toggleAudio()">⏯️ Play/Pause</button>
+                <button class="btn btn-secondary" onclick="restartAudio()">⏮️ Replay</button>
+                <label>Speed:</label>
+                <select class="speed-select" id="speed-select" onchange="changeSpeed()">
+                    <option value="1">1.0x</option>
+                    <option value="1.25">1.25x</option>
+                    <option value="1.5">1.5x</option>
+                    <option value="1.75">1.75x</option>
+                    <option value="2">2.0x</option>
+                </select>
+            </div>
+
+            <div class="recording-area">
+                <button class="mic-button" id="mic-button" title="Click to record">🎤</button>
+                <p class="recording-status" id="recording-status">Waiting for audio...</p>
+                <!-- Retry Audio Button will be injected here if needed -->
+            </div>
+
+            <div id="transcription-area" class="hidden">
+                <h3>📝 Your Answer:</h3>
+                <div class="transcription-box" id="transcription-text"></div>
+            </div>
+
+            <div class="action-buttons" id="action-buttons">
+                <button class="btn btn-primary" id="submit-btn" disabled>✅ Submit & Next</button>
+                <button class="btn btn-secondary" id="rerecord-btn" disabled>🔄 Re-record</button>
+                <button class="btn btn-secondary" id="skip-btn">⏭️ Skip Question</button>
+            </div>
+        </div>
+
+        <!-- Analysis Section -->
+        <div id="analysis-section" class="card hidden">
+            <div id="analysis-loading" class="loading-text">
+                <div class="spinner"></div>
+                <p>Generative detailed performance analysis...</p>
+            </div>
+            <div id="analysis-content" class="hidden">
+                <div class="score-card">
+                    <p>Overall Score</p>
+                    <div class="score-number" id="overall-score">0</div>
+                    <p style="opacity:0.8">/ 100</p>
+                </div>
+
+                <div class="breakdown-grid" id="score-breakdown">
+                    <!-- Breakdown items injected here -->
+                </div>
+
+                <h3>❌ Mistake Analysis & Improvements</h3>
+                <ul class="feedback-list mistakes" id="mistakes-list"></ul>
+
+                <h3>✅ Strengths</h3>
+                <ul class="feedback-list" style="list-style:none; padding:0" id="strengths-list"></ul>
+
+                <h3>⚠️ General Weaknesses</h3>
+                <ul class="feedback-list" style="list-style:none; padding:0" id="weaknesses-list"></ul>
+
+                <h3>📝 Executive Summary</h3>
+                <div class="transcription-box" id="feedback-text"></div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="location.reload()">🔄 Start New Interview</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '';
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+        let audioContext = null;
+        let analyser = null;
+        let microphone = null;
+        let silenceStart = null;
+        let animationId = null;
+
+        // Elements
+        const questionAudio = document.getElementById('question-audio');
+        const recordingStatus = document.getElementById('recording-status');
+        const micButton = document.getElementById('mic-button');
+        const speedSelect = document.getElementById('speed-select');
+        const submitBtn = document.getElementById('submit-btn');
+        const rerecordBtn = document.getElementById('rerecord-btn');
+        const transcriptionText = document.getElementById('transcription-text');
+
+        // --- Audio Controls ---
+        function toggleAudio() {
+            if (questionAudio.paused) questionAudio.play();
+            else questionAudio.pause();
+        }
+        function restartAudio() {
+            questionAudio.currentTime = 0;
+            questionAudio.play();
+        }
+        function changeSpeed() {
+            questionAudio.playbackRate = parseFloat(speedSelect.value);
+        }
+
+        function resetRecorderUI() {
+            document.getElementById('transcription-area').classList.add('hidden');
+            transcriptionText.textContent = '';
+            submitBtn.disabled = true;
+            rerecordBtn.disabled = true;
+            micButton.classList.remove('recording');
+            micButton.textContent = '🎤';
+            recordingStatus.textContent = 'Waiting for audio...';
+        }
+
+        // --- Core Logic ---
+        document.getElementById('resume-input').addEventListener('change', async (e) => {
+            if (!e.target.files[0]) return;
+            document.querySelector('.upload-area').classList.add('hidden');
+            document.getElementById('upload-status').classList.remove('hidden');
+
+            const formData = new FormData();
+            formData.append('file', e.target.files[0]);
+
+            try {
+                const res = await fetch(`${API_URL}/upload-resume/`, { method: 'POST', body: formData });
+                if (res.ok) {
+                    await fetch(`${API_URL}/interview/reset`, { method: 'POST' });
+                    document.getElementById('upload-section').classList.add('hidden');
+                    document.getElementById('interview-section').classList.remove('hidden');
+                    loadCurrentQuestion();
+                }
+            } catch (e) { alert('Upload failed'); location.reload(); }
+        });
+
+        async function loadCurrentQuestion() {
+            const res = await fetch(`${API_URL}/interview/current`);
+            const data = await res.json();
+
+            if (data.status === 'complete') {
+                showAnalysis(); return;
+            }
+
+            // Update UI
+            document.getElementById('question-header').textContent = `Question ${data.index + 1} of ${data.total_questions}`;
+            document.getElementById('question-text').textContent = data.question;
+            document.getElementById('progress-fill').style.width = `${(data.index / data.total_questions) * 100}%`;
+
+            resetRecorderUI();
+            playQuestionAudio(data.index);
+        }
+
+        async function playQuestionAudio(index) {
+            recordingStatus.textContent = '🔊 Generating audio...';
+            // Reset Audio UI
+            document.getElementById('audio-play-btn').disabled = true;
+
+            try {
+                const res = await fetch(`${API_URL}/tts/question/${index}`, { method: 'POST' });
+                if (res.ok) {
+                    const blob = await res.blob();
+                    questionAudio.src = URL.createObjectURL(blob);
+                    questionAudio.playbackRate = parseFloat(speedSelect.value); // Apply current speed
+
+                    try {
+                        await questionAudio.play();
+                        recordingStatus.textContent = '🔊 Listening...';
+                        document.getElementById('audio-play-btn').disabled = false;
+
+                        questionAudio.onended = () => {
+                            recordingStatus.textContent = '🎤 Auto-starting microphone...';
+                            setTimeout(() => { if (!isRecording) startRecording(); }, 500);
+                        };
+                    } catch (e) {
+                        recordingStatus.textContent = '⚠️ Autoplay blocked. Click Play.';
+                        document.getElementById('audio-play-btn').disabled = false;
+                    }
+                }
+            } catch (e) {
+                recordingStatus.textContent = '❌ Audio failed.';
+            }
+        }
+
+        // --- Recording + Silence Detection ---
+        micButton.addEventListener('click', () => isRecording ? stopRecording() : startRecording());
+
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                isRecording = true;
+                micButton.classList.add('recording');
+                micButton.textContent = '⏹️';
+                recordingStatus.textContent = '🔴 Recording... (Speak now)';
+                submitBtn.disabled = true;
+
+                // Audio Context only for silence detection
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                microphone = audioContext.createMediaStreamSource(stream);
+                microphone.connect(analyser);
+                analyser.fftSize = 256;
+                const bufferLength = analyser.frequencyBinCount;
+                const dataArray = new Uint8Array(bufferLength);
+
+                // Actual Recorder
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+                mediaRecorder.onstop = async () => {
+                    const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                    stream.getTracks().forEach(t => t.stop());
+                    if (audioContext) audioContext.close();
+                    await transcribeAudio(blob);
+                };
+                mediaRecorder.start();
+
+                // Silence Loop
+                silenceStart = Date.now();
+                function checkSilence() {
+                    if (!isRecording) return;
+                    analyser.getByteFrequencyData(dataArray);
+
+                    // Simple average volume calculation
+                    let sum = 0;
+                    for (let i = 0; i < bufferLength; i++) sum += dataArray[i];
+                    let average = sum / bufferLength;
+
+                    // Threshold (Activity > 10)
+                    if (average > 10) {
+                        silenceStart = Date.now();
+                        recordingStatus.textContent = '🔴 Recording... (Speech detected)';
+                    } else {
+                        const silenceDuration = Date.now() - silenceStart;
+                        if (silenceDuration > 3000) { // 3 seconds
+                            stopRecording();
+                            return;
+                        }
+                    }
+                    animationId = requestAnimationFrame(checkSilence);
+                }
+                checkSilence();
+
+            } catch (e) { alert('Microphone error: ' + e); }
+        }
+
+        function stopRecording() {
+            if (isRecording && mediaRecorder) {
+                isRecording = false;
+                mediaRecorder.stop();
+                if (animationId) cancelAnimationFrame(animationId);
+                micButton.classList.remove('recording');
+                micButton.textContent = '🎤';
+                recordingStatus.textContent = '⏳ Processing...';
+            }
+        }
+
+        async function transcribeAudio(blob) {
+            const formData = new FormData();
+            formData.append('file', blob, 'recording.webm');
+
+            try {
+                const res = await fetch(`${API_URL}/stt/transcribe`, { method: 'POST', body: formData });
+                const data = await res.json();
+
+                if (data.is_valid && data.normalized_transcription) {
+                    transcriptionText.textContent = data.normalized_transcription;
+                    document.getElementById('transcription-area').classList.remove('hidden');
+                    submitBtn.disabled = false;
+                    rerecordBtn.disabled = false;
+                    recordingStatus.textContent = '✅ Recorded';
+                } else {
+                    recordingStatus.textContent = '⚠️ No speech detected. Try again.';
+                    rerecordBtn.disabled = false;
+                }
+            } catch (e) { recordingStatus.textContent = '❌ Error transcribing'; }
+        }
+
+        // --- Submission & Analysis ---
+        submitBtn.addEventListener('click', () => submitAnswer(transcriptionText.textContent, transcriptionText.textContent));
+        document.getElementById('skip-btn').addEventListener('click', () => submitAnswer('', '[Skipped]'));
+        rerecordBtn.addEventListener('click', () => {
+            document.getElementById('transcription-area').classList.add('hidden');
+            submitBtn.disabled = true;
+            rerecordBtn.disabled = true;
+        });
+
+        async function submitAnswer(raw, norm) {
+            await fetch(`${API_URL}/interview/answer`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ raw_transcription: raw, normalized_transcription: norm })
+            });
+            loadCurrentQuestion();
+        }
+
+        async function showAnalysis() {
+            document.getElementById('interview-section').classList.add('hidden');
+            document.getElementById('analysis-section').classList.remove('hidden');
+
+            const res = await fetch(`${API_URL}/interview/analyze`, { method: 'POST' });
+            const data = await res.json();
+
+            document.getElementById('analysis-loading').classList.add('hidden');
+            document.getElementById('analysis-content').classList.remove('hidden');
+
+            document.getElementById('overall-score').textContent = data.overall_score || 0;
+            document.getElementById('feedback-text').textContent = data.feedback || '';
+
+            // Populate lists
+            const listBuilder = (id, items) => {
+                const el = document.getElementById(id);
+                el.innerHTML = (items || []).map(i => `<li>${i}</li>`).join('');
+            };
+
+            listBuilder('strengths-list', data.strengths);
+            listBuilder('weaknesses-list', data.weaknesses);
+
+            // Mistakes breakdown
+            const mistakesList = document.getElementById('mistakes-list');
+            mistakesList.innerHTML = (data.mistakes_analysis || []).map(m => `
+                <li>
+                    <strong>Q: ${m.question}</strong>
+                    ⚠️ Mistake: ${m.mistake}<br>
+                    💡 Fix: ${m.correction}
+                </li>
+            `).join('');
+
+            // Score Breakdown
+            const breakdown = document.getElementById('score-breakdown');
+            if (data.breakdown) {
+                breakdown.innerHTML = `
+                    <div class="breakdown-item"><h3>${data.breakdown.technical_accuracy}%</h3><small>Technical</small></div>
+                    <div class="breakdown-item"><h3>${data.breakdown.communication}%</h3><small>Communication</small></div>
+                    <div class="breakdown-item"><h3>${data.breakdown.relevance}%</h3><small>Relevance</small></div>
+                `;
+            }
+        }
+    </script>
+</body>
+
+</html>
